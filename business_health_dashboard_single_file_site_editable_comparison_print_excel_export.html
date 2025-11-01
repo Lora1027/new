@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Business Health Dashboard</title>
+  <style>
+    :root{--bg:#0b1020;--card:#ffffff;--text:#0d0d0d;--muted:#6b7280;--accent:#2563eb;--soft:#f3f4f6}
+    *{box-sizing:border-box} body{margin:0;background:linear-gradient(135deg,#0b1020,#111827);font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;color:#111}
+    header{max-width:1100px;margin:24px auto 0;padding:0 16px}
+    .app{max-width:1100px;margin:16px auto 40px;padding:16px}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap}
+    .tab{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:10px 14px;font-weight:600;cursor:pointer;transition:.15s}
+    .tab.active{background:#111827;color:#fff;border-color:#111827}
+    .card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.08)}
+    .row{display:flex;gap:12px;flex-wrap:wrap}
+    .col{flex:1 1 240px}
+    .p16{padding:16px} .p20{padding:20px}
+    h1{color:#fff;font-size:28px;margin:8px 0 14px}
+    h2{font-size:18px;margin:0 0 10px} h3{font-size:14px;margin:12px 0;color:#374151}
+    label{display:block;font-size:12px;color:#374151;margin-bottom:6px}
+    input,select{width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:10px;font-size:14px}
+    table{width:100%;border-collapse:separate;border-spacing:0}
+    thead th{font-size:12px;color:#6b7280;text-align:left;padding:10px 12px;background:#f9fafb;border-bottom:1px solid #e5e7eb}
+    tbody td{padding:10px 12px;border-bottom:1px solid #f1f5f9;font-size:14px}
+    tbody tr:hover{background:#fafafa}
+    .btn{display:inline-flex;align-items:center;gap:8px;background:#111827;color:#fff;border:none;border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer}
+    .btn.alt{background:#fff;color:#111;border:1px solid #e5e7eb}
+    .btn.warn{background:#ef4444}
+    .kpi{padding:14px;border-radius:12px;background:#f9fafb;border:1px solid #e5e7eb}
+    .kpi .val{font-size:20px;font-weight:800}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap}
+    .right{margin-left:auto}
+    .muted{color:#6b7280}
+    .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    @media (max-width:780px){.grid3{grid-template-columns:1fr}}
+    /* print */
+    @media print{body{background:#fff} .tabs, .toolbar, #navTitle{display:none} header{margin:0} .app{margin:0} .card{box-shadow:none;border:none}}
+  </style>
+  <!-- Charts (Chart.js) and Excel export (SheetJS) via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header>
+    <h1 id="navTitle">Business Health Dashboard</h1>
+    <div class="tabs">
+      <button class="tab active" data-tab="data">Data Entry</button>
+      <button class="tab" data-tab="summary">Summary</button>
+      <button class="tab" data-tab="compare">Comparison</button>
+      <button class="tab" data-tab="print">Print / Export</button>
+    </div>
+  </header>
+
+  <main class="app">
+    <!-- DATA ENTRY TAB -->
+    <section id="tab-data" class="card p20">
+      <div class="toolbar" style="margin-bottom:12px">
+        <div class="row" style="flex:1">
+          <div class="col">
+            <label>Business / File name</label>
+            <input id="profile" placeholder="e.g., Inkhale Vape Shop" />
+          </div>
+          <div class="col">
+            <label>Year</label>
+            <select id="year"></select>
+          </div>
+        </div>
+        <div class="right">
+          <button class="btn" id="newYear">Add Year</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col card p16">
+          <h2>Top KPIs (Totals)</h2>
+          <div class="grid3">
+            <div class="kpi"><div class="muted">Beginning</div><div class="val" id="kpiBeginning">0</div></div>
+            <div class="kpi"><div class="muted">Stock In</div><div class="val" id="kpiStockIn">0</div></div>
+            <div class="kpi"><div class="muted">Running Stocks</div><div class="val" id="kpiRunning">0</div></div>
+            <div class="kpi"><div class="muted">Total Orders</div><div class="val" id="kpiOrders">0</div></div>
+            <div class="kpi"><div class="muted">Total Revenue</div><div class="val" id="kpiRevenue">0</div></div>
+            <div class="kpi"><div class="muted">Gross Profit</div><div class="val" id="kpiGross">0</div></div>
+            <div class="kpi"><div class="muted">OPEX</div><div class="val" id="kpiOpex">0</div></div>
+            <div class="kpi"><div class="muted">Net Profit</div><div class="val" id="kpiNet">0</div></div>
+            <div class="kpi"><div class="muted">Cash on Hand</div><div class="val" id="kpiCash">0</div></div>
+          </div>
+          <h3>Set KPI Totals (optional)</h3>
+          <div class="row">
+            <div class="col"><label>Beginning</label><input type="number" id="inBeginning" step="0.01"></div>
+            <div class="col"><label>Stock In</label><input type="number" id="inStockIn" step="0.01"></div>
+            <div class="col"><label>Running Stocks</label><input type="number" id="inRunning" step="0.01"></div>
+            <div class="col"><label>Total Orders</label><input type="number" id="inOrders" step="1"></div>
+            <div class="col"><label>Total Revenue</label><input type="number" id="inRevenue" step="0.01"></div>
+            <div class="col"><label>Gross Profit</label><input type="number" id="inGross" step="0.01"></div>
+            <div class="col"><label>OPEX</label><input type="number" id="inOpex" step="0.01"></div>
+            <div class="col"><label>Net Profit</label><input type="number" id="inNet" step="0.01"></div>
+            <div class="col"><label>Cash on Hand</label><input type="number" id="inCash" step="0.01"></div>
+          </div>
+          <div style="margin-top:10px"><button class="btn" id="saveKpi">Save KPIs</button></div>
+        </div>
+      </div>
+
+      <div class="card p16" style="margin-top:16px">
+        <h2>Monthly Details</h2>
+        <div class="toolbar" style="margin:8px 0 12px">
+          <button class="btn" id="addRow">Add Month</button>
+          <button class="btn alt" id="clearRows">Clear All Months</button>
+        </div>
+        <div class="muted" style="margin-bottom:8px">Enter values monthly (amounts are yours — the preview image numbers are not used).</div>
+        <div class="" style="overflow:auto">
+          <table id="tbl">
+            <thead><tr>
+              <th>Month</th>
+              <th>Sales</th>
+              <th>Orders</th>
+              <th>Gross Profit</th>
+              <th>OPEX</th>
+              <th>Net Profit</th>
+              <th></th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUMMARY TAB -->
+    <section id="tab-summary" class="card p20" hidden>
+      <div class="toolbar" style="margin-bottom:12px">
+        <div class="row" style="flex:1">
+          <div class="col"><label>Year</label><select id="sumYear"></select></div>
+        </div>
+        <div class="right"><button class="btn" id="refreshSummary">Refresh</button></div>
+      </div>
+      <div class="grid3" style="margin-bottom:12px">
+        <div class="kpi"><div class="muted">Avg Sales / Month</div><div class="val" id="avgSales">0</div></div>
+        <div class="kpi"><div class="muted">Avg Gross Profit / Month</div><div class="val" id="avgGross">0</div></div>
+        <div class="kpi"><div class="muted">Gross Margin</div><div class="val" id="grossMargin">0%</div></div>
+      </div>
+      <div class="card p16">
+        <h2>Sales & Net Profit by Month</h2>
+        <canvas id="chart1" height="120"></canvas>
+      </div>
+    </section>
+
+    <!-- COMPARISON TAB -->
+    <section id="tab-compare" class="card p20" hidden>
+      <div class="row">
+        <div class="col">
+          <h2>Range A</h2>
+          <label>Year</label>
+          <select id="cmpAYear"></select>
+          <label style="margin-top:8px">Start Month</label>
+          <select id="cmpAStart"></select>
+          <label style="margin-top:8px">End Month</label>
+          <select id="cmpAEnd"></select>
+        </div>
+        <div class="col">
+          <h2>Range B</h2>
+          <label>Year</label>
+          <select id="cmpBYear"></select>
+          <label style="margin-top:8px">Start Month</label>
+          <select id="cmpBStart"></select>
+          <label style="margin-top:8px">End Month</label>
+          <select id="cmpBEnd"></select>
+        </div>
+      </div>
+      <div class="toolbar" style="margin:12px 0"><button class="btn" id="cmpRun">Compare</button></div>
+      <div class="grid3">
+        <div class="kpi"><div class="muted">Income A</div><div class="val" id="cmpIncomeA">0</div></div>
+        <div class="kpi"><div class="muted">Expenses A (Opex)</div><div class="val" id="cmpExpA">0</div></div>
+        <div class="kpi"><div class="muted">Net A</div><div class="val" id="cmpNetA">0</div></div>
+        <div class="kpi"><div class="muted">Income B</div><div class="val" id="cmpIncomeB">0</div></div>
+        <div class="kpi"><div class="muted">Expenses B (Opex)</div><div class="val" id="cmpExpB">0</div></div>
+        <div class="kpi"><div class="muted">Net B</div><div class="val" id="cmpNetB">0</div></div>
+      </div>
+      <div class="card p16" style="margin-top:12px">
+        <h2>Net Profit — A vs B</h2>
+        <canvas id="chart2" height="120"></canvas>
+      </div>
+    </section>
+
+    <!-- PRINT / EXPORT TAB -->
+    <section id="tab-print" class="card p20" hidden>
+      <h2>Print & Export</h2>
+      <div class="row">
+        <div class="col">
+          <label>Select Year</label>
+          <select id="expYear"></select>
+        </div>
+      </div>
+      <div class="toolbar" style="margin:12px 0">
+        <button class="btn" onclick="window.print()">Print</button>
+        <button class="btn alt" id="btnExcel">Export to Excel (.xlsx)</button>
+        <button class="btn warn" id="btnReset">Reset All Data</button>
+      </div>
+      <div class="card p16">
+        <h3>Preview Table</h3>
+        <div style="overflow:auto"><table id="exportTable"><thead></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+  </main>
+
+<script>
+  // --- utilities ---
+  const $ = (sel) => document.querySelector(sel);
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  function fmt(n){ if(n==null||n==='') return '0'; const s = Number(n).toLocaleString(undefined,{maximumFractionDigits:2}); return s; }
+
+  // --- storage structure ---
+  /*
+  storage key: BH::DATA
+  {
+    profile: string,
+    years: {
+      "2025": {
+        kpi: { beginning, stockIn, running, orders, revenue, gross, opex, net, cash },
+        months: [{ month: 1..12, sales, orders, gross, opex, net }]
+      },
+      ...
+    }
+  }
+  */
+  const KEY='BH::DATA';
+  function load(){ const raw = localStorage.getItem(KEY); return raw? JSON.parse(raw) : { profile:'', years:{} }; }
+  function save(data){ localStorage.setItem(KEY, JSON.stringify(data)); }
+
+  // --- init selects ---
+  function fillYearSelects(){
+    const data = load();
+    const years = Object.keys(data.years).sort();
+    const ids = ['year','sumYear','cmpAYear','cmpBYear','expYear'];
+    ids.forEach(id=>{ const el = $('#'+id); el.innerHTML=''; years.forEach(y=>{ const opt=document.createElement('option'); opt.value=opt.textContent=y; el.appendChild(opt); }); if(years.length && !el.value) el.value=years[0]; });
+    // months
+    const mid=['cmpAStart','cmpAEnd','cmpBStart','cmpBEnd'];
+    mid.forEach(id=>{ const el=$('#'+id); el.innerHTML=''; monthNames.forEach((m,i)=>{ const o=document.createElement('option'); o.value=i+1; o.textContent=m; el.appendChild(o); }); if(!el.value) el.value='1'; });
+    $('#profile').value=data.profile||'';
+  }
+
+  // --- KPI rendering ---
+  function renderKPIs(){
+    const data=load(); const y=$('#year').value; const k=data.years[y]?.kpi||{};
+    $('#kpiBeginning').textContent=fmt(k.beginning);
+    $('#kpiStockIn').textContent=fmt(k.stockIn);
+    $('#kpiRunning').textContent=fmt(k.running);
+    $('#kpiOrders').textContent=fmt(k.orders);
+    $('#kpiRevenue').textContent=fmt(k.revenue);
+    $('#kpiGross').textContent=fmt(k.gross);
+    $('#kpiOpex').textContent=fmt(k.opex);
+    $('#kpiNet').textContent=fmt(k.net);
+    $('#kpiCash').textContent=fmt(k.cash);
+
+    // put inputs
+    $('#inBeginning').value=k.beginning??''; $('#inStockIn').value=k.stockIn??''; $('#inRunning').value=k.running??'';
+    $('#inOrders').value=k.orders??''; $('#inRevenue').value=k.revenue??''; $('#inGross').value=k.gross??'';
+    $('#inOpex').value=k.opex??''; $('#inNet').value=k.net??''; $('#inCash').value=k.cash??'';
+  }
+
+  // --- Monthly table ---
+  function renderRows(){
+    const data=load(); const y=$('#year').value; const rows=data.years[y]?.months||[]; const tbody=$('#tbl tbody'); tbody.innerHTML='';
+    rows.sort((a,b)=>a.month-b.month).forEach((r,idx)=>{
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td><select data-k="month">${monthNames.map((m,i)=>`<option value="${i+1}" ${r.month==i+1?'selected':''}>${m}</option>`).join('')}</select></td>
+      <td><input type="number" step="0.01" data-k="sales" value="${r.sales??''}"></td>
+      <td><input type="number" step="1" data-k="orders" value="${r.orders??''}"></td>
+      <td><input type="number" step="0.01" data-k="gross" value="${r.gross??''}"></td>
+      <td><input type="number" step="0.01" data-k="opex" value="${r.opex??''}"></td>
+      <td><input type="number" step="0.01" data-k="net" value="${r.net??''}"></td>
+      <td><button class="btn alt" data-del="${idx}">Delete</button></td>`;
+      tbody.appendChild(tr);
+    });
+    // listeners
+    tbody.querySelectorAll('input,select').forEach(el=>{
+      el.addEventListener('change', e=>{
+        const tr=e.target.closest('tr'); const index=[...tbody.children].indexOf(tr);
+        const k=e.target.getAttribute('data-k');
+        rows[index][k]= (k==='month'||k==='orders')? Number(e.target.value) : Number(e.target.value);
+        data.years[$('#year').value].months=rows; save(data);
+      });
+    });
+    tbody.querySelectorAll('button[data-del]').forEach(btn=>btn.addEventListener('click',e=>{
+      const i=Number(e.target.getAttribute('data-del')); rows.splice(i,1); data.years[$('#year').value].months=rows; save(data); renderRows();
+    }));
+  }
+
+  // --- Summary Tab ---
+  let chart1; let chart2;
+  function renderSummary(){
+    const data=load(); const y=$('#sumYear').value; const rows=(data.years[y]?.months||[]).slice().sort((a,b)=>a.month-b.month);
+    const sales=rows.map(r=>Number(r.sales||0));
+    const net=rows.map(r=>Number(r.net||0));
+    const avgSales = sales.length? (sales.reduce((a,b)=>a+b,0)/sales.length):0;
+    const avgGross = rows.length? (rows.reduce((a,b)=>a+Number(b.gross||0),0)/rows.length):0;
+    $('#avgSales').textContent=fmt(avgSales);
+    $('#avgGross').textContent=fmt(avgGross);
+    const totalSales = sales.reduce((a,b)=>a+b,0);
+    const totalGross = rows.reduce((a,b)=>a+Number(b.gross||0),0);
+    $('#grossMargin').textContent = totalSales? ((totalGross/totalSales)*100).toFixed(1)+'%':'0%';
+
+    const labels=rows.map(r=>monthNames[r.month-1]);
+    if(chart1) chart1.destroy();
+    chart1 = new Chart($('#chart1'), {type:'bar', data:{labels, datasets:[
+      {label:'Sales', data:sales},
+      {label:'Net Profit', data:net}
+    ]}, options:{plugins:{legend:{position:'bottom'}, tooltip:{callbacks:{label:(ctx)=> ctx.dataset.label+': '+fmt(ctx.parsed.y)}}}, scales:{y:{beginAtZero:true}}});
+  }
+
+  // --- Comparison Tab ---
+  function sumRange(year,start,end){
+    const data=load(); const rows=(data.years[year]?.months||[]).filter(r=>r.month>=start && r.month<=end);
+    const income = rows.reduce((a,b)=>a+Number(b.sales||0),0);
+    const opex   = rows.reduce((a,b)=>a+Number(b.opex||0),0);
+    const net    = rows.reduce((a,b)=>a+Number(b.net||0),0);
+    return {income, opex, net};
+  }
+  function runCompare(){
+    const A=sumRange($('#cmpAYear').value, Number($('#cmpAStart').value), Number($('#cmpAEnd').value));
+    const B=sumRange($('#cmpBYear').value, Number($('#cmpBStart').value), Number($('#cmpBEnd').value));
+    $('#cmpIncomeA').textContent=fmt(A.income); $('#cmpExpA').textContent=fmt(A.opex); $('#cmpNetA').textContent=fmt(A.net);
+    $('#cmpIncomeB').textContent=fmt(B.income); $('#cmpExpB').textContent=fmt(B.opex); $('#cmpNetB').textContent=fmt(B.net);
+    if(chart2) chart2.destroy();
+    chart2 = new Chart($('#chart2'), {type:'bar', data:{labels:['Income','Expenses(Opex)','Net'], datasets:[
+      {label:'Range A', data:[A.income,A.opex,A.net]},
+      {label:'Range B', data:[B.income,B.opex,B.net]}
+    ]}, options:{plugins:{legend:{position:'bottom'}, tooltip:{callbacks:{label:(c)=> c.dataset.label+': '+fmt(c.parsed.y)}}}, scales:{y:{beginAtZero:true}}});
+  }
+
+  // --- Export ---
+  function renderExportTable(){
+    const data=load(); const y=$('#expYear').value; const rows=(data.years[y]?.months||[]).slice().sort((a,b)=>a.month-b.month);
+    const thead=$('#exportTable thead'); const tbody=$('#exportTable tbody');
+    thead.innerHTML='<tr><th>Month</th><th>Sales</th><th>Orders</th><th>Gross</th><th>OPEX</th><th>Net</th></tr>';
+    tbody.innerHTML='';
+    rows.forEach(r=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${monthNames[r.month-1]}</td><td>${fmt(r.sales)}</td><td>${fmt(r.orders)}</td><td>${fmt(r.gross)}</td><td>${fmt(r.opex)}</td><td>${fmt(r.net)}</td>`; tbody.appendChild(tr); })
+  }
+  function exportExcel(){
+    const data=load(); const y=$('#expYear').value; const rows=(data.years[y]?.months||[]).slice().sort((a,b)=>a.month-b.month);
+    const wb = XLSX.utils.book_new();
+    const sheetData = [ ['Month','Sales','Orders','Gross','OPEX','Net'], ...rows.map(r=>[monthNames[r.month-1], r.sales||0, r.orders||0, r.gross||0, r.opex||0, r.net||0]) ];
+    const ws = XLSX.utils.aoa_to_sheet(sheetData);
+    XLSX.utils.book_append_sheet(wb, ws, 'Report '+y);
+    XLSX.writeFile(wb, `Business-Report-${y}.xlsx`);
+  }
+
+  // --- actions ---
+  function addYear(){
+    const data=load(); const y=prompt('Enter year (e.g., 2025)'); if(!y) return;
+    if(!data.years[y]) data.years[y] = { kpi:{}, months:[] };
+    save(data); fillYearSelects(); renderKPIs(); renderRows(); renderExportTable();
+  }
+  function addRow(){ const data=load(); const y=$('#year').value; if(!data.years[y]) data.years[y]={kpi:{},months:[]}; data.years[y].months.push({month:1,sales:0,orders:0,gross:0,opex:0,net:0}); save(data); renderRows(); }
+  function clearRows(){ if(!confirm('Delete all months for this year?')) return; const data=load(); const y=$('#year').value; if(data.years[y]) data.years[y].months=[]; save(data); renderRows(); }
+  function saveKPI(){ const data=load(); const y=$('#year').value; if(!data.years[y]) data.years[y]={kpi:{},months:[]}; data.years[y].kpi={ beginning:Num($('#inBeginning')), stockIn:Num($('#inStockIn')), running:Num($('#inRunning')), orders:Num($('#inOrders')), revenue:Num($('#inRevenue')), gross:Num($('#inGross')), opex:Num($('#inOpex')), net:Num($('#inNet')), cash:Num($('#inCash')) }; data.profile=$('#profile').value; save(data); renderKPIs(); alert('Saved!'); }
+  const Num = (el)=>{ const v=parseFloat(el.value); return isNaN(v)?0:v; };
+
+  // tabs
+  document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+    const name = btn.dataset.tab; document.querySelectorAll('main section').forEach(s=>s.hidden=true); $('#tab-'+name).hidden=false;
+    if(name==='summary'){ renderSummary(); }
+    if(name==='compare'){ runCompare(); }
+    if(name==='print'){ renderExportTable(); }
+  }));
+
+  // listeners
+  $('#newYear').addEventListener('click', addYear);
+  $('#addRow').addEventListener('click', addRow);
+  $('#clearRows').addEventListener('click', clearRows);
+  $('#saveKpi').addEventListener('click', saveKPI);
+  $('#refreshSummary').addEventListener('click', renderSummary);
+  $('#cmpRun').addEventListener('click', runCompare);
+  $('#btnExcel').addEventListener('click', exportExcel);
+  $('#btnReset').addEventListener('click', ()=>{ if(confirm('Erase ALL data for this dashboard?')){ localStorage.removeItem(KEY); fillYearSelects(); renderKPIs(); renderRows(); renderSummary(); renderExportTable(); }});
+  ['year','sumYear','cmpAYear','cmpBYear','expYear'].forEach(id=> document.addEventListener('change', e=>{ if(e.target && e.target.id===id){ renderKPIs(); renderRows(); renderSummary(); renderExportTable(); }}));
+
+  // boot
+  (function boot(){ if(!load().years || Object.keys(load().years).length===0){ const now=new Date().getFullYear(); const d=load(); d.years[now]={kpi:{}, months:[]}; save(d); } fillYearSelects(); renderKPIs(); renderRows(); })();
+</script>
+</body>
+</html>
